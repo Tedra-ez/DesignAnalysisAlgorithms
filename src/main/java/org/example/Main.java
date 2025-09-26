@@ -1,32 +1,70 @@
-package main.java;
+package org.example;
 
-import java.algorithms.*;
-import java.util.Metrics;
+import org.example.algorithms.*;
+import org.example.util.Metrics;
+
+import java.awt.*;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.Random;
 
 public class Main {
-    public static void main (String[] args) {
+    public static void main(String[] args) {
         Metrics m = new Metrics();
-        int[] arr = {5, 2, 8, 1, 3};
+        Random rnd = new Random();
 
-        m.reset();
-        MergeSort.sort(arr.clone(), m);
-        System.out.println("MergeSort comparisons=" + m.getComparisons());
+        int[] sizes = {100, 500, 1000, 5000};
 
-        m.reset();
-        QuickSort.sort(arr.clone(), m);
-        System.out.println("QuickSort comparisons=" + m.getComparisons());
+        try (FileWriter writer = new FileWriter("results.csv")) {
+            writer.write("Algorithm,n,timeNs,comparisons,allocations,maxDepth\n");
 
-        m.reset();
-        int kth = SelectMom.select(arr.clone(), 2, m);
-        System.out.println("Select result=" + kth);
+            for (int n : sizes) {
+                int[] base = rnd.ints(n, 0, 1_000_000).toArray();
 
-        m.reset();
-        ClosestPair.Point[] pts = {
-                new ClosestPair.Point(0,0),
-                new ClosestPair.Point(1,1),
-                new ClosestPair.Point(2,2)
-        };
-        double d = ClosestPair.closestPair(pts, m);
-        System.out.println("Closest Pair distance=" + d);
+                // --- MergeSort ---
+                m.reset();
+                int[] a1 = base.clone();
+                long t1 = System.nanoTime();
+                MergeSort.sort(a1, m);
+                long t2 = System.nanoTime();
+                writer.write("MergeSort," + n + "," + (t2 - t1) + "," +
+                        m.getComparisons() + "," + m.getAllocations() + "," + m.getMaxDepth() + "\n");
+
+                // --- QuickSort ---
+                m.reset();
+                int[] a2 = base.clone();
+                t1 = System.nanoTime();
+                QuickSort.sort(a2, m);
+                t2 = System.nanoTime();
+                writer.write("QuickSort," + n + "," + (t2 - t1) + "," +
+                        m.getComparisons() + "," + m.getAllocations() + "," + m.getMaxDepth() + "\n");
+
+                // --- SelectMoM ---
+                m.reset();
+                int[] a3 = base.clone();
+                int k = n / 2;
+                t1 = System.nanoTime();
+                int kth = SelectMom.select(a3, k, m);
+                t2 = System.nanoTime();
+                writer.write("SelectMoM," + n + "," + (t2 - t1) + "," +
+                        m.getComparisons() + "," + m.getAllocations() + "," + m.getMaxDepth() + "\n");
+
+                // --- ClosestPair ---
+                m.reset();
+                ClosestPair.Point[] pts = new ClosestPair.Point[n];
+                for (int i = 0; i < n; i++) {
+                    pts[i] = new ClosestPair.Point((int) (rnd.nextDouble()*1000), (int) (rnd.nextDouble()*1000));
+                }
+                t1 = System.nanoTime();
+                double d = ClosestPair.closestPair(pts, m);
+                t2 = System.nanoTime();
+                writer.write("ClosestPair," + n + "," + (t2 - t1) + "," +
+                        m.getComparisons() + "," + m.getAllocations() + "," + m.getMaxDepth() + "\n");
+            }
+
+            System.out.println("✅ Results written to results.csv");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 }
